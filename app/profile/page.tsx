@@ -38,7 +38,7 @@ export default function Profile() {
       const { data } = await s.from("profiles").select("*").eq("id", user.id).maybeSingle();
       if (data) {
         setForm((f: any) => ({ ...f, ...data }));
-        if (data.full_name) setSaved(true);
+        setSaved(true);
       }
       setLoading(false);
     })();
