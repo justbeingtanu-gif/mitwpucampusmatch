@@ -9,6 +9,7 @@ export default function Profile() {
   const [userId, setUserId] = useState("");
   const [lockedName, setLockedName] = useState(false);
   const [lockedBirthday, setLockedBirthday] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState<any>({
     full_name: "",
     nickname: "",
@@ -17,6 +18,7 @@ export default function Profile() {
     university_year: "Year 1",
     instagram: "",
     bio: "",
+    avatar_url: "",
   });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -51,6 +53,27 @@ export default function Profile() {
     setForm((f: any) => ({ ...f, [k]: v }));
   }
 
+  async function handlePhotoUpload(e: any) {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    setUploading(true);
+    setMessage("");
+    const s = createClient();
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${userId}-${Date.now()}.${ext}`;
+    const { error } = await s.storage.from("avatars").upload(path, file, {
+      upsert: true,
+    });
+    if (error) {
+      setUploading(false);
+      setMessage("Photo upload failed: " + error.message);
+      return;
+    }
+    const { data: pub } = s.storage.from("avatars").getPublicUrl(path);
+    set("avatar_url", pub.publicUrl);
+    setUploading(false);
+  }
+
   async function save(e: any) {
     e.preventDefault();
     setBusy(true);
@@ -65,6 +88,7 @@ export default function Profile() {
       university_year: form.university_year,
       instagram: form.instagram,
       bio: form.bio,
+      avatar_url: form.avatar_url || null,
     });
     setBusy(false);
     if (error) {
@@ -84,6 +108,29 @@ export default function Profile() {
         Just enough to help your campus people find you.
       </p>
       <form onSubmit={save} className="card p-6 sm:p-8 space-y-4">
+        <div className="flex items-center gap-4 pb-2">
+          {form.avatar_url ? (
+            <img
+              src={form.avatar_url}
+              alt="Profile preview"
+              className="w-16 h-16 rounded-full object-cover border"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-full bg-[#55a9d1]/15 text-[#55a9d1] grid place-items-center text-xl font-semibold">
+              {(form.full_name || "U")[0].toUpperCase()}
+            </div>
+          )}
+          <label className="text-xs cursor-pointer underline">
+            {uploading ? "uploading photo…" : "upload profile picture ↗"}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handlePhotoUpload}
+            />
+          </label>
+        </div>
+
         <label className="block text-xs">
           FULL NAME
           <input
@@ -151,7 +198,7 @@ export default function Profile() {
             onChange={(e) => set("bio", e.target.value)}
           />
         </label>
-        <button disabled={busy} className="ink-button w-full">
+        <button disabled={busy || uploading} className="ink-button w-full">
           {busy ? "saving…" : "save profile ↗"}
         </button>
         {message && <p className="text-sm text-red-600">{message}</p>}
