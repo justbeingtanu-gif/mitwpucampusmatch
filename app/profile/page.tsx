@@ -26,11 +26,9 @@ export default function Profile() {
   const [form, setForm] = useState<any>({ full_name: "", nickname: "", birthday: "", department: "", university_year: "Year 1", instagram: "", bio: "", avatar_url: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const [setup, setSetup] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setSetup(new URLSearchParams(window.location.search).get("setup") === "1");
     (async () => {
       const s = createClient();
       const { data: { user } } = await s.auth.getUser();
@@ -77,8 +75,7 @@ export default function Profile() {
     });
     setBusy(false);
     if (error) { setMsg(error.message); return; }
-    setSaved(true);
-    router.push(setup ? "/onboarding" : "/dashboard");
+    router.replace("/dashboard");
   }
 
   async function saveOne(key: string) {
@@ -113,7 +110,7 @@ export default function Profile() {
           <label className="block text-xs">UNIVERSITY YEAR<select className="field mt-2" value={form.university_year || "Year 1"} onChange={(e) => set("university_year", e.target.value)}>{["Year 1", "Year 2", "Year 3", "Year 4", "Graduated"].map((x) => <option key={x}>{x}</option>)}</select></label>
           <label className="block text-xs">INSTAGRAM <span className="muted">(optional)</span><input className="field mt-2" placeholder="@yourhandle" value={form.instagram || ""} onChange={(e) => set("instagram", e.target.value)} /></label>
           <label className="block text-xs">SHORT BIO<textarea className="field mt-2" rows={3} value={form.bio || ""} onChange={(e) => set("bio", e.target.value)} /></label>
-          <button disabled={busy || up} className="ink-button w-full">{busy ? "saving…" : "continue to quiz ↗"}</button>
+          <button disabled={busy || up} className="ink-button w-full">{busy ? "saving…" : "save"}</button>
           {msg && <p className="text-sm text-red-600">{msg}</p>}
         </form>
       </main>
