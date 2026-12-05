@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 const FIELDS = [
+  { key: "full_name", label: "FULL NAME", ph: "Your full name" },
   { key: "nickname", label: "NICKNAME", ph: "What friends call you" },
   { key: "department", label: "DEPARTMENT", ph: "B.Tech Mechanical Engineering" },
   { key: "university_year", label: "UNIVERSITY YEAR", opts: ["Year 1", "Year 2", "Year 3", "Year 4", "Graduated"] },
@@ -132,7 +133,6 @@ export default function Profile() {
           <label className="text-xs underline cursor-pointer">{up ? "uploading…" : "change photo ↗"}<input type="file" accept="image/*" className="hidden" onChange={uploadPhoto} /></label>
         </div>
         <div className="card p-5"><div className="flex justify-between"><span className="text-xs muted">UNIVERSITY EMAIL</span><span className="text-[11px] muted">permanent · locked</span></div><p className="text-sm font-medium mt-1">{email}</p></div>
-        <div className="card p-5"><div className="flex justify-between"><span className="text-xs muted">FULL NAME</span><span className="text-[11px] muted">locked</span></div><p className="text-sm font-medium mt-1">{form.full_name}</p></div>
         {form.birthday && <div className="card p-5"><div className="flex justify-between"><span className="text-xs muted">BIRTHDAY</span><span className="text-[11px] muted">locked</span></div><p className="text-sm font-medium mt-1">{form.birthday}</p></div>}
         {FIELDS.map((f) => (
           <div key={f.key} className="card p-5">
