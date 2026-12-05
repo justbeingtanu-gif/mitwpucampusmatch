@@ -77,8 +77,8 @@ export default function Dashboard() {
               </div>
               <div className="rounded-xl border px-3.5 py-2.5">
                 <div className="text-[10px] tracking-widest muted">BIRTHDAY</div>
-                <div className="text-xs font-medium mt-0.5">{profile.birthday || "Not set"}</div>
-              </div>
+                <div className="text-xs font-medium mt-0.5">{profile.birthday || profile.dob || "Not set"}            </div>
+
               <div className="rounded-xl border px-3.5 py-2.5">
                 <div className="text-[10px] tracking-widest muted">CAMPUS EMAIL</div>
                 <div className="text-xs font-medium mt-0.5 truncate">{email}</div>
