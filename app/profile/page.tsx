@@ -38,8 +38,9 @@ export default function Profile() {
       setUid(user.id);
       setEmail(user.email || "");
       const { data } = await s.from("profiles").select("*").eq("id", user.id).maybeSingle();
-      if (data && data.full_name) setSaved(true);
-
+      if (data && data.full_name) {
+        setForm((f: any) => ({ ...f, ...data }));
+        setSaved(true);
       }
       setLoading(false);
     })();
