@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 const FIELDS = [
   { key: "full_name", label: "FULL NAME", ph: "Your full name" },
   { key: "nickname", label: "NICKNAME", ph: "What friends call you" },
+  { key: "birthday", label: "BIRTHDAY", type: "date" },
   { key: "department", label: "DEPARTMENT", ph: "B.Tech Mechanical Engineering" },
   { key: "university_year", label: "UNIVERSITY YEAR", opts: ["Year 1", "Year 2", "Year 3", "Year 4", "Graduated"] },
   { key: "instagram", label: "INSTAGRAM (OPTIONAL)", ph: "@yourhandle" },
@@ -84,7 +85,8 @@ export default function Profile() {
     setSaving(key);
     setMsg("");
     const s = createClient();
-    const { error } = await s.from("profiles").update({ [key]: draft }).eq("id", uid);
+    const val = key === "birthday" && !draft ? null : draft;
+    const { error } = await s.from("profiles").update({ [key]: val }).eq("id", uid);
     setSaving(null);
     if (error) { setMsg(error.message); return; }
     set(key, draft);
@@ -133,13 +135,12 @@ export default function Profile() {
           <label className="text-xs underline cursor-pointer">{up ? "uploading…" : "change photo ↗"}<input type="file" accept="image/*" className="hidden" onChange={uploadPhoto} /></label>
         </div>
         <div className="card p-5"><div className="flex justify-between"><span className="text-xs muted">UNIVERSITY EMAIL</span><span className="text-[11px] muted">permanent · locked</span></div><p className="text-sm font-medium mt-1">{email}</p></div>
-        {form.birthday && <div className="card p-5"><div className="flex justify-between"><span className="text-xs muted">BIRTHDAY</span><span className="text-[11px] muted">locked</span></div><p className="text-sm font-medium mt-1">{form.birthday}</p></div>}
         {FIELDS.map((f) => (
           <div key={f.key} className="card p-5">
             <div className="flex justify-between"><span className="text-xs muted">{f.label}</span>{edit !== f.key && <button type="button" onClick={() => { setEdit(f.key); setDraft(form[f.key] || ""); setMsg(""); }} className="text-xs underline">edit</button>}</div>
             {edit !== f.key ? <p className="text-sm mt-1.5">{form[f.key] || <span className="muted italic">Not set</span>}</p> : (
               <div className="mt-3 space-y-3">
-                {f.opts ? <select className="field" value={draft || "Year 1"} onChange={(e) => setDraft(e.target.value)}>{f.opts.map((o) => <option key={o}>{o}</option>)}</select> : f.area ? <textarea className="field" rows={3} placeholder={f.ph} value={draft} onChange={(e) => setDraft(e.target.value)} /> : <input className="field" placeholder={f.ph} value={draft} onChange={(e) => setDraft(e.target.value)} />}
+                {f.opts ? <select className="field" value={draft || "Year 1"} onChange={(e) => setDraft(e.target.value)}>{f.opts.map((o) => <option key={o}>{o}</option>)}</select> : f.area ? <textarea className="field" rows={3} placeholder={f.ph} value={draft} onChange={(e) => setDraft(e.target.value)} /> : <input type={f.type || "text"} className="field" placeholder={f.ph} value={draft} onChange={(e) => setDraft(e.target.value)} />}
                 <div className="flex gap-3">
                   <button type="button" disabled={saving === f.key} onClick={() => saveOne(f.key)} className="ink-button text-xs py-2 px-4">{saving === f.key ? "saving…" : "save"}</button>
                   <button type="button" onClick={() => setEdit(null)} className="text-xs muted underline">cancel</button>
