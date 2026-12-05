@@ -67,8 +67,16 @@ export default function Auth() {
             </>
           )}
 
-          <label className="block text-xs font-semibold mt-5 mb-2">CREATE A PASSWORD</label>
-          <input className="field" type="password" placeholder="min. 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="block text-xs font-semibold mt-5 mb-2">
+            {isLogin ? "ENTER PASSWORD" : "CREATE A PASSWORD"}
+          </label>
+          <input
+            className="field"
+            type="password"
+            placeholder={isLogin ? "enter your password" : "min. 6 characters"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
 
           <button disabled={busy} onClick={handleSubmit} className="ink-button w-full mt-6 disabled:opacity-50">
             {busy ? "one sec…" : isLogin ? "log in ↗" : "create account ↗"}
