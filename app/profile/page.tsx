@@ -1,151 +1,3 @@
-Here are the two clean updates so students get a clear warning that their email cannot be changed during sign-up, and can edit any individual profile field independently without ever re-filling the rest of the form.
-
-Step 1: Update app/auth/page.tsx (Warn Users That Email Cannot Be Changed)
-
-Replace the contents of app/auth/page.tsx with this version, which clearly informs users before creating their account that their @mitwpu.edu.in email is permanent and cannot be changed later:
-tsx
-"use client";
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-
-export default function Auth() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [isLogin, setIsLogin] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const router = useRouter();
-  const supabase = createClient();
-
-  async function handleSubmit() {
-    setMsg("");
-    const cleanEmail = email.toLowerCase().trim();
-
-    if (!cleanEmail.endsWith("@mitwpu.edu.in")) {
-      setMsg("Please use your @mitwpu.edu.in email address.");
-      return;
-    }
-
-    if (password.length < 6) {
-      setMsg("Password must be at least 6 characters.");
-      return;
-    }
-
-    setBusy(true);
-
-    if (isLogin) {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
-      });
-      setBusy(false);
-      if (error) {
-        setMsg(error.message);
-        return;
-      }
-      router.push("/dashboard");
-    } else {
-      const { error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-      });
-      setBusy(false);
-      if (error) {
-        setMsg(error.message);
-        return;
-      }
-      router.push("/onboarding");
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-5 py-12">
-      <div className="w-full max-w-md">
-        <Link href="/" className="text-xs muted">
-          ← back home
-        </Link>
-        <div className="card p-7 sm:p-9 mt-5">
-          <div className="hand text-4xl text-[#55a9d1]">hey, you.</div>
-          <h1 className="text-2xl font-semibold mt-3">
-            {isLogin ? "Welcome back." : "Let's get you in."}
-          </h1>
-          <p className="muted text-sm mt-2 leading-6">
-            This little corner is just for the MIT-WPU campus community.
-          </p>
-
-          <label className="block text-xs font-semibold mt-8 mb-2">
-            UNIVERSITY EMAIL
-          </label>
-          <input
-            className="field"
-            type="email"
-            placeholder="you@mitwpu.edu.in"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          {!isLogin && (
-            <p className="text-[11px] text-amber-700 mt-1.5 leading-4">
-              Heads up: Your university email cannot be changed once your
-              account is created—please double-check for typos before continuing.
-            </p>
-          )}
-
-          <label className="block text-xs font-semibold mt-5 mb-2">
-            PASSWORD
-          </label>
-          <input
-            className="field"
-            type="password"
-            placeholder="min. 6 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-
-          <button
-            disabled={busy}
-            onClick={handleSubmit}
-            className="ink-button w-full mt-6 disabled:opacity-50"
-          >
-            {busy ? "one sec…" : isLogin ? "log in ↗" : "create account ↗"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsLogin(!isLogin);
-              setMsg("");
-            }}
-            className="w-full text-xs muted mt-4 underline"
-          >
-            {isLogin
-              ? "New here? Create an account"
-              : "Already signed up? Log in instead"}
-          </button>
-
-          {msg && (
-            <p className="text-sm mt-4 text-center text-[#568e70]">{msg}</p>
-          )}
-
-          <p className="text-[11px] muted mt-6 leading-5">
-            By continuing, you agree to use this platform respectfully. Your
-            university email is used for campus access and is not shown to other
-            users.
-          </p>
-        </div>
-      </div>
-    </main>
-  );
-}
-Use code with caution.
-
-Step 2: Update app/profile/page.tsx (Edit Each Field Independently + Locked Email)
-
-Replace the contents of app/profile/page.tsx with this version:
-• During first-time setup (/profile?setup=1): Shows a clean initial setup form so new users fill their details once and jump straight into the quiz.
-• After setup (/profile): Shows a dedicated Profile Section where their University Email is permanently locked, and every single field (Photo, Nickname, Department, University Year, Instagram, Bio) has its own Edit / Save toggle—so changing one field updates only that field in Supabase without touching or re-typing anything else!
-tsx
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -308,7 +160,6 @@ export default function Profile() {
       </main>
     );
 
-  // First-time onboarding setup view
   if (!hasSavedProfile) {
     return (
       <main className="min-h-screen max-w-2xl mx-auto px-5 py-10">
@@ -417,7 +268,6 @@ export default function Profile() {
     );
   }
 
-  // Separate per-field profile editor view
   return (
     <main className="min-h-screen max-w-2xl mx-auto px-5 py-10">
       <Link href="/dashboard" className="text-xs muted">
@@ -433,7 +283,6 @@ export default function Profile() {
       )}
 
       <div className="space-y-3">
-        {/* Profile Picture Section */}
         <div className="card p-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {form.avatar_url ? (
@@ -460,12 +309,12 @@ export default function Profile() {
               type="file"
               accept="image/*"
               className="hidden"
-Use code with caution.
-onChange={handlePhotoUpload}
-/>
+              onChange={handlePhotoUpload}
+            />
+          </label>
+        </div>
 
-{/* Locked Fields (Email, Full Name, Birthday) */}
-
+        <div className="card p-5">
 
 UNIVERSITY EMAIL
 permanent · locked
@@ -480,7 +329,6 @@ BIRTHDAY
 locked
 {form.birthday}
 )}
-{/* Individually Editable Sections */}
 {EDITABLE_FIELDS.map((field) => {
 const isEditing = editingKey === field.key;
 return (
