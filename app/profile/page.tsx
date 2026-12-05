@@ -26,6 +26,7 @@ export default function Profile() {
   const [form, setForm] = useState<any>({ full_name: "", nickname: "", birthday: "", department: "", university_year: "Year 1", instagram: "", bio: "", avatar_url: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -54,15 +55,18 @@ export default function Profile() {
     if (!file || !uid) return;
     setUp(true);
     setMsg("");
+    setErr("");
     const s = createClient();
     const path = `${uid}-${Date.now()}.${file.name.split(".").pop() || "jpg"}`;
     const { error } = await s.storage.from("avatars").upload(path, file, { upsert: true });
-    if (error) { setUp(false); setMsg("Upload failed: " + error.message); return; }
+    if (error) { setUp(false); setErr("Upload failed: " + error.message); return; }
     const { data: pub } = s.storage.from("avatars").getPublicUrl(path);
-    set("avatar_url", pub.publicUrl);
+    const updated = { ...form, id: uid, avatar_url: pub.publicUrl };
+    setForm(updated);
     if (!setupMode) {
-      await s.from("profiles").upsert({ id: uid, avatar_url: pub.publicUrl });
-      setMsg("Photo updated.");
+      const { error: dbErr } = await s.from("profiles").upsert(updated);
+      if (dbErr) setErr(dbErr.message);
+      else setMsg("Photo saved permanently.");
     }
     setUp(false);
   }
@@ -70,28 +74,26 @@ export default function Profile() {
   async function saveAll(e: any) {
     e.preventDefault();
     setBusy(true);
-    setMsg("");
+    setErr("");
     const s = createClient();
-    const { error } = await s.from("profiles").upsert({
-      id: uid, full_name: form.full_name, nickname: form.nickname, birthday: form.birthday || null,
-      department: form.department, university_year: form.university_year, instagram: form.instagram, bio: form.bio, avatar_url: form.avatar_url || null,
-    });
+    const { error } = await s.from("profiles").upsert({ ...form, id: uid });
     setBusy(false);
-    if (error) { setMsg(error.message); return; }
+    if (error) { setErr(error.message); return; }
     router.replace("/dashboard");
   }
 
   async function saveOne(key: string) {
     setSaving(key);
     setMsg("");
+    setErr("");
     const s = createClient();
-    const val = key === "birthday" && !draft ? null : draft;
-    const { error } = await s.from("profiles").upsert({ id: uid, [key]: val });
+    const updated = { ...form, id: uid, [key]: draft };
+    const { error } = await s.from("profiles").upsert(updated);
     setSaving(null);
-    if (error) { setMsg(error.message); return; }
-    set(key, draft);
+    if (error) { setErr(error.message); return; }
+    setForm(updated);
     setEdit(null);
-    setMsg("Saved.");
+    setMsg("Saved permanently.");
   }
 
   if (loading) return <main className="min-h-screen grid place-items-center muted">loading profile…</main>;
@@ -114,7 +116,7 @@ export default function Profile() {
           <label className="block text-xs">INSTAGRAM <span className="muted">(optional)</span><input className="field mt-2" placeholder="@yourhandle" value={form.instagram || ""} onChange={(e) => set("instagram", e.target.value)} /></label>
           <label className="block text-xs">SHORT BIO<textarea className="field mt-2" rows={3} value={form.bio || ""} onChange={(e) => set("bio", e.target.value)} /></label>
           <button disabled={busy || up} className="ink-button w-full">{busy ? "saving…" : "save"}</button>
-          {msg && <p className="text-sm text-red-600">{msg}</p>}
+          {err && <p className="text-sm text-red-600">{err}</p>}
         </form>
       </main>
     );
@@ -126,6 +128,7 @@ export default function Profile() {
       <h1 className="hand text-5xl mt-8">your profile.</h1>
       <p className="muted text-sm mt-2 mb-8">Tap edit on any field to update just that section.</p>
       {msg && <p className="text-sm text-[#568e70] mb-4 font-medium">{msg}</p>}
+      {err && <p className="text-sm text-red-600 mb-4 font-medium">{err}</p>}
       <div className="space-y-3">
         <div className="card p-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -137,7 +140,7 @@ export default function Profile() {
         <div className="card p-5"><div className="flex justify-between"><span className="text-xs muted">UNIVERSITY EMAIL</span><span className="text-[11px] muted">permanent · locked</span></div><p className="text-sm font-medium mt-1">{email}</p></div>
         {FIELDS.map((f) => (
           <div key={f.key} className="card p-5">
-            <div className="flex justify-between"><span className="text-xs muted">{f.label}</span>{edit !== f.key && <button type="button" onClick={() => { setEdit(f.key); setDraft(form[f.key] || ""); setMsg(""); }} className="text-xs underline">edit</button>}</div>
+            <div className="flex justify-between"><span className="text-xs muted">{f.label}</span>{edit !== f.key && <button type="button" onClick={() => { setEdit(f.key); setDraft(form[f.key] || ""); setMsg(""); setErr(""); }} className="text-xs underline">edit</button>}</div>
             {edit !== f.key ? <p className="text-sm mt-1.5">{form[f.key] || <span className="muted italic">Not set</span>}</p> : (
               <div className="mt-3 space-y-3">
                 {f.opts ? <select className="field" value={draft || "Year 1"} onChange={(e) => setDraft(e.target.value)}>{f.opts.map((o) => <option key={o}>{o}</option>)}</select> : f.area ? <textarea className="field" rows={3} placeholder={f.ph} value={draft} onChange={(e) => setDraft(e.target.value)} /> : <input type={f.type || "text"} className="field" placeholder={f.ph} value={draft} onChange={(e) => setDraft(e.target.value)} />}
