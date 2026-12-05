@@ -12,7 +12,7 @@ export default function Dashboard() {
   const [answers, setAnswers] = useState<any[]>([]);
 
   useEffect(() => {
-    (async () => {
+    async function load() {
       const s = createClient();
       const { data: { user } } = await s.auth.getUser();
       if (!user) { router.replace("/auth"); return; }
@@ -22,7 +22,10 @@ export default function Dashboard() {
       const { data: a } = await s.from("quiz_answers").select("*").eq("user_id", user.id).order("question_id");
       setAnswers(a || []);
       setLoading(false);
-    })();
+    }
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
   }, [router]);
 
   async function logout() {
@@ -77,8 +80,8 @@ export default function Dashboard() {
               </div>
               <div className="rounded-xl border px-3.5 py-2.5">
                 <div className="text-[10px] tracking-widest muted">BIRTHDAY</div>
-                <div className="text-xs font-medium mt-0.5">{profile.birthday || profile.dob || "Not set"}            </div>
-
+                <div className="text-xs font-medium mt-0.5">{profile.birthday || profile.dob || "Not set"}</div>
+              </div>
               <div className="rounded-xl border px-3.5 py-2.5">
                 <div className="text-[10px] tracking-widest muted">CAMPUS EMAIL</div>
                 <div className="text-xs font-medium mt-0.5 truncate">{email}</div>
