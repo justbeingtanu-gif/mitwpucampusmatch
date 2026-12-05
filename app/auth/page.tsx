@@ -79,6 +79,12 @@ export default function Auth() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+          {!isLogin && (
+            <p className="text-[11px] text-amber-700 mt-1.5 leading-4">
+              Heads up: Your university email cannot be changed once your
+              account is created—please double-check for typos before continuing.
+            </p>
+          )}
 
           <label className="block text-xs font-semibold mt-5 mb-2">
             PASSWORD
