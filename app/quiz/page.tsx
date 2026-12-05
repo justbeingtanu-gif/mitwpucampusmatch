@@ -9,30 +9,33 @@ export default function Quiz() {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string[]>>({});
+  const [savedList, setSavedList] = useState<any[]>([]);
+  const [mode, setMode] = useState<"loading" | "view" | "play">("loading");
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [isRetake, setIsRetake] = useState(false);
   const q = questions[index];
 
   useEffect(() => {
-    const retakeFlag = new URLSearchParams(window.location.search).get("retake") === "1";
-    setIsRetake(retakeFlag);
+    const params = new URLSearchParams(window.location.search);
+    const forcePlay = params.get("retake") === "1" || params.get("start") === "1";
+
     (async () => {
       const s = createClient();
       const { data: { user } } = await s.auth.getUser();
       if (!user) { router.replace("/auth"); return; }
 
-      const { data: p } = await s.from("profiles").select("id, quiz_completed").eq("id", user.id).maybeSingle();
-      if (p?.quiz_completed && !retakeFlag) {
-        router.replace("/dashboard");
-        return;
-      }
+      const { data } = await s.from("quiz_answers").select("*").eq("user_id", user.id).order("question_id");
+      const rows = data || [];
+      setSavedList(rows);
 
-      const { data } = await s.from("quiz_answers").select("question_id, answer").eq("user_id", user.id);
-      const a: Record<number, string[]> = {};
-      data?.forEach((x) => { a[x.question_id] = x.answer; });
-      setAnswers(a);
-      setReady(true);
+      const map: Record<number, string[]> = {};
+      rows.forEach((x) => { map[x.question_id] = x.answer; });
+      setAnswers(map);
+
+      if (forcePlay || rows.length === 0) {
+        setMode("play");
+      } else {
+        setMode("view");
+      }
     })();
   }, [router]);
 
@@ -53,8 +56,7 @@ export default function Quiz() {
     const { data: { user } } = await s.auth.getUser();
     if (!user) return;
 
-    // First-time quiz: save progress as you go
-    if (!isRetake) {
+    if (savedList.length === 0) {
       setBusy(true);
       const answer = answers[q.id] || [];
       const { error } = await s.from("quiz_answers").upsert(
@@ -65,7 +67,6 @@ export default function Quiz() {
       if (error) { alert(error.message); return; }
     }
 
-    // Final question submitted: commit all answers (especially for retakes)
     if (next >= questions.length) {
       setBusy(true);
       const allRows = questions.map((item) => ({
@@ -83,13 +84,56 @@ export default function Quiz() {
       }).eq("id", user.id);
       setBusy(false);
       if (e) { alert(e.message); return; }
-      router.push("/dashboard");
+
+      setSavedList(allRows);
+      setIndex(0);
+      setMode("view");
     } else {
       setIndex(next);
     }
   }
 
-  if (!ready) return <main className="min-h-screen grid place-items-center muted">loading your quiz…</main>;
+  if (mode === "loading") {
+    return <main className="min-h-screen grid place-items-center muted">loading your quiz…</main>;
+  }
+
+  if (mode === "view") {
+    const questionMap = Object.fromEntries(questions.map((item) => [item.id, item]));
+    return (
+      <main className="min-h-screen max-w-4xl mx-auto px-5 py-10">
+        <div className="flex flex-wrap justify-between items-center gap-3">
+          <Link href="/dashboard" className="text-xs muted">← dashboard</Link>
+          <button
+            type="button"
+            onClick={() => { setIndex(0); setMode("play"); }}
+            className="ink-button text-xs py-2 px-4"
+          >
+            retake quiz ↗
+          </button>
+        </div>
+
+        <h1 className="hand text-5xl mt-8">your quiz.</h1>
+        <p className="muted text-sm mt-2 mb-8">
+          {savedList.length}/50 questions saved · stays saved until you retake the quiz.
+        </p>
+
+        <div className="grid sm:grid-cols-2 gap-3">
+          {savedList.map((a) => {
+            const item = questionMap[a.question_id];
+            return (
+              <div key={a.question_id} className="card p-5">
+                <span className="text-xs text-[#55a9d1]">
+                  {item?.category ? `${item.category} · ` : ""}QUESTION {a.question_id}
+                </span>
+                {item && <p className="serif text-lg mt-1.5 leading-snug">{item.prompt}</p>}
+                <p className="text-sm font-medium text-[#568e70] mt-2.5">{(a.answer || []).join(", ")}</p>
+              </div>
+            );
+          })}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen px-5 py-8 max-w-3xl mx-auto">

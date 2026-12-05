@@ -3,14 +3,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { questions } from "@/lib/questions";
 
 export default function Dashboard() {
   const router = useRouter();
   const [profile, setProfile] = useState<any>({});
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(true);
-  const [answers, setAnswers] = useState<any[]>([]);
+  const [answerCount, setAnswerCount] = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -20,8 +19,8 @@ export default function Dashboard() {
       setEmail(user.email || "");
       const { data: p } = await s.from("profiles").select("*").eq("id", user.id).maybeSingle();
       if (p) setProfile(p);
-      const { data: a } = await s.from("quiz_answers").select("*").eq("user_id", user.id).order("question_id");
-      setAnswers(a || []);
+      const { count } = await s.from("quiz_answers").select("*", { count: "exact", head: true }).eq("user_id", user.id);
+      setAnswerCount(count || 0);
       setLoading(false);
     }
     load();
@@ -37,13 +36,12 @@ export default function Dashboard() {
 
   if (loading) return <main className="min-h-screen grid place-items-center muted">getting your corner ready…</main>;
 
-  const questionMap = Object.fromEntries(questions.map((q) => [q.id, q]));
-
   return (
     <main className="min-h-screen max-w-5xl mx-auto px-5 py-8">
       <header className="flex flex-wrap justify-between items-center gap-3">
         <Link href="/" className="font-bold tracking-widest text-xs">FYCM ✳</Link>
         <div className="flex flex-wrap gap-4 text-xs">
+          <Link href="/quiz">quiz</Link>
           <Link href="/matches">matches</Link>
           <Link href="/chat">chat</Link>
           <Link href="/profile">edit profile</Link>
@@ -104,11 +102,12 @@ export default function Dashboard() {
           <div className="text-xs tracking-widest muted">YOUR QUIZ</div>
           <h2 className="serif text-2xl mt-2">50 little things about you.</h2>
           <p className="text-sm muted mt-2 leading-6">
-            Your answers are saved ({answers.length}/50). They stay saved until you choose to retake the quiz.
+            {answerCount}/50 questions saved. View your questions & answers or retake anytime.
           </p>
-          <Link className="inline-block mt-5 text-sm underline" href={answers.length > 0 ? "/quiz?retake=1" : "/quiz"}>
-            {answers.length > 0 ? "retake the quiz ↗" : "take the quiz ↗"}
-          </Link>
+          <div className="flex gap-5 mt-5 text-sm underline">
+            <Link href="/quiz">view quiz ↗</Link>
+            <Link href="/quiz?retake=1">retake quiz ↗</Link>
+          </div>
         </section>
 
         <section className="card p-6 sm:p-7">
@@ -123,25 +122,6 @@ export default function Dashboard() {
           </div>
         </section>
       </div>
-
-      <section className="mt-10">
-        <div className="flex justify-between items-end mb-4">
-          <h2 className="serif text-2xl">your answers</h2>
-          <span className="text-xs muted">{answers.length}/50 saved</span>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {answers.map((a) => {
-            const q = questionMap[a.question_id];
-            return (
-              <div key={a.question_id} className="card p-4">
-                <span className="text-xs text-[#55a9d1]">QUESTION {a.question_id}</span>
-                {q && <p className="serif text-base mt-1 leading-snug">{q.prompt}</p>}
-                <p className="text-sm font-medium text-[#568e70] mt-2">{(a.answer || []).join(", ")}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
     </main>
   );
 }
