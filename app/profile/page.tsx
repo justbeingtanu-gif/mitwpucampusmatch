@@ -314,18 +314,93 @@ export default function Profile() {
           </label>
         </div>
 
-                <div className="card p-5">
-          <div className="flex justify-between items-center">
-            <span className="text-xs muted">UNIVERSITY EMAIL</span>
-            <span className="text-[11px] muted">permanent · locked</span>
-          </div>
-          <p className="text-sm font-medium mt-1">{email}</p>
-        </div>
-
         <div className="card p-5">
-          <div className="flex justify-between items-center">
-            <span className="text-xs muted">FULL NAME</span>
-            <span className="text-[11px] muted">locked</span>
-          </div>
-          <p className="text-sm font-medium mt-1">{form.full_name}</p>
-        </div>
+Use code with caution.
+UNIVERSITY EMAIL
+permanent · locked
+{email}
+FULL NAME
+locked
+{form.full_name}
+{form.birthday && (
+
+
+BIRTHDAY
+locked
+{form.birthday}
+)}
+{EDITABLE_FIELDS.map((field) => {
+const isEditing = editingKey === field.key;
+return (
+
+
+{field.label}
+{!isEditing && (
+<button
+type="button"
+onClick={() => {
+setEditingKey(field.key);
+setDraftValue(form[field.key] || "");
+setMessage("");
+}}
+className="text-xs underline"
+>
+edit
+
+)}
+{!isEditing ? (
+{form[field.key] || (
+)}
+) : (
+
+{field.options ? (
+<select
+className="field"
+value={draftValue || "Year 1"}
+onChange={(e) => setDraftValue(e.target.value)}
+>
+{field.options.map((opt) => (
+{opt}
+))}
+
+) : field.textarea ? (
+<textarea
+className="field"
+rows={3}
+placeholder={field.placeholder}
+value={draftValue}
+onChange={(e) => setDraftValue(e.target.value)}
+/>
+) : (
+<input
+className="field"
+placeholder={field.placeholder}
+value={draftValue}
+onChange={(e) => setDraftValue(e.target.value)}
+/>
+)}
+<button
+type="button"
+disabled={savingKey === field.key}
+onClick={() => saveSingleField(field.key)}
+className="ink-button text-xs py-2 px-4"
+>
+{savingKey === field.key ? "saving…" : "save"}
+
+<button
+type="button"
+onClick={() => setEditingKey(null)}
+className="text-xs muted underline"
+>
+cancel
+
+
+
+)}
+
+);
+})}
+
+
+);
+}
