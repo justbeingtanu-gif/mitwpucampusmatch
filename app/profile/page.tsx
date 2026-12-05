@@ -18,7 +18,7 @@ export default function Profile() {
   const router = useRouter();
   const [uid, setUid] = useState("");
   const [email, setEmail] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [setupMode, setSetupMode] = useState(false);
   const [edit, setEdit] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
@@ -29,6 +29,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const isSetup = new URLSearchParams(window.location.search).get("setup") === "1";
     (async () => {
       const s = createClient();
       const { data: { user } } = await s.auth.getUser();
@@ -36,9 +37,11 @@ export default function Profile() {
       setUid(user.id);
       setEmail(user.email || "");
       const { data } = await s.from("profiles").select("*").eq("id", user.id).maybeSingle();
-      if (data && data.full_name) {
+      if (data) {
         setForm((f: any) => ({ ...f, ...data }));
-        setSaved(true);
+        setSetupMode(isSetup && !data.full_name);
+      } else {
+        setSetupMode(isSetup);
       }
       setLoading(false);
     })();
@@ -57,8 +60,8 @@ export default function Profile() {
     if (error) { setUp(false); setMsg("Upload failed: " + error.message); return; }
     const { data: pub } = s.storage.from("avatars").getPublicUrl(path);
     set("avatar_url", pub.publicUrl);
-    if (saved) {
-      await s.from("profiles").update({ avatar_url: pub.publicUrl }).eq("id", uid);
+    if (!setupMode) {
+      await s.from("profiles").upsert({ id: uid, avatar_url: pub.publicUrl });
       setMsg("Photo updated.");
     }
     setUp(false);
@@ -83,7 +86,7 @@ export default function Profile() {
     setMsg("");
     const s = createClient();
     const val = key === "birthday" && !draft ? null : draft;
-    const { error } = await s.from("profiles").update({ [key]: val }).eq("id", uid);
+    const { error } = await s.from("profiles").upsert({ id: uid, [key]: val });
     setSaving(null);
     if (error) { setMsg(error.message); return; }
     set(key, draft);
@@ -93,7 +96,7 @@ export default function Profile() {
 
   if (loading) return <main className="min-h-screen grid place-items-center muted">loading profile…</main>;
 
-  if (!saved) {
+  if (setupMode) {
     return (
       <main className="min-h-screen max-w-2xl mx-auto px-5 py-10">
         <h1 className="hand text-5xl mt-4">a little about you.</h1>
